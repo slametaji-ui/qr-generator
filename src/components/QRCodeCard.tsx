@@ -3,63 +3,22 @@
 import React, { useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Download, Copy, Share2, Check } from 'lucide-react';
+import { generateCompositeCanvas } from '@/utils/qr-utils';
 
 interface QRCodeCardProps {
   text: string;
   id: string;
+  selected?: boolean;
+  onSelect?: (id: string) => void;
 }
 
-export function QRCodeCard({ text, id }: QRCodeCardProps) {
+export function QRCodeCard({ text, id, selected = false, onSelect }: QRCodeCardProps) {
   const [copied, setCopied] = useState(false);
   const canvasId = `qr-${id}`;
   const hiddenCanvasId = `qr-hidden-${id}`;
 
-  const generateCompositeCanvas = (): HTMLCanvasElement | null => {
-    const qrCanvas = document.getElementById(hiddenCanvasId) as HTMLCanvasElement;
-    if (!qrCanvas) return null;
-
-    const qrSize = 1024;
-    const padding = 64;
-    const textSpace = 120;
-
-    const finalCanvas = document.createElement('canvas');
-    finalCanvas.width = qrSize + padding * 2;
-    finalCanvas.height = qrSize + padding * 2 + textSpace;
-    
-    const ctx = finalCanvas.getContext('2d');
-    if (!ctx) return null;
-
-    // Background
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-
-    // Draw QR Code
-    ctx.drawImage(qrCanvas, padding, padding, qrSize, qrSize);
-
-    // Draw Text
-    ctx.fillStyle = '#000000';
-    ctx.font = '500 40px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    
-    let displayText = text;
-    const maxTextWidth = finalCanvas.width - padding * 2;
-    if (ctx.measureText(displayText).width > maxTextWidth) {
-      while (displayText.length > 0 && ctx.measureText(displayText + '...').width > maxTextWidth) {
-        displayText = displayText.slice(0, -1);
-      }
-      displayText += '...';
-    }
-
-    const textX = finalCanvas.width / 2;
-    const textY = padding + qrSize + (padding + textSpace) / 2 - 20; // Vertically center in the bottom area
-    ctx.fillText(displayText, textX, textY);
-
-    return finalCanvas;
-  };
-
   const handleDownload = () => {
-    const canvas = generateCompositeCanvas();
+    const canvas = generateCompositeCanvas(hiddenCanvasId, text);
     if (canvas) {
       const url = canvas.toDataURL('image/png');
       const a = document.createElement('a');
@@ -70,7 +29,7 @@ export function QRCodeCard({ text, id }: QRCodeCardProps) {
   };
 
   const handleCopy = () => {
-    const canvas = generateCompositeCanvas();
+    const canvas = generateCompositeCanvas(hiddenCanvasId, text);
     if (canvas) {
       canvas.toBlob((blob) => {
         if (blob) {
@@ -89,7 +48,7 @@ export function QRCodeCard({ text, id }: QRCodeCardProps) {
   };
 
   const handleShare = async () => {
-    const canvas = generateCompositeCanvas();
+    const canvas = generateCompositeCanvas(hiddenCanvasId, text);
     
     if (canvas && navigator.share && navigator.canShare) {
       canvas.toBlob(async (blob) => {
@@ -121,7 +80,17 @@ export function QRCodeCard({ text, id }: QRCodeCardProps) {
   };
 
   return (
-    <div className="qr-card">
+    <div className={`qr-card ${selected ? 'selected' : ''}`} onClick={() => onSelect && onSelect(id)}>
+      {onSelect && (
+        <div className="qr-select-checkbox">
+          <input 
+            type="checkbox" 
+            checked={selected} 
+            onChange={() => {}} // handled by parent onClick
+            onClick={(e) => e.stopPropagation()} // Let the card click handle it or just keep simple
+          />
+        </div>
+      )}
       <div className="qr-canvas-container">
         {/* Visible Canvas */}
         <QRCodeCanvas 
@@ -149,7 +118,7 @@ export function QRCodeCard({ text, id }: QRCodeCardProps) {
       <div className="qr-text" title={text}>
         {text}
       </div>
-      <div className="qr-actions">
+      <div className="qr-actions" onClick={(e) => e.stopPropagation()}>
         <button className="qr-action-btn" onClick={handleDownload} title="Download Image">
           <Download size={16} />
         </button>
