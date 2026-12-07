@@ -29,6 +29,7 @@ import { LabelCard } from './LabelCard';
 const INITIAL_LABELS: LabelItem[] = [
   {
     id: 'label-initial-1',
+    headerTitle: 'TUDUNG HISAP (HOOD)',
     model: 'ES0151QCWH',
     serialNo: 'H063C1 0165 008 B6',
     power: '150W',
@@ -343,23 +344,6 @@ export function LabelGenerator() {
             </div>
           </div>
 
-          {/* Header Banner Text */}
-          <div className="field-block">
-            <label className="field-label" htmlFor="label-header-title">
-              Judul Banner (Contoh: TUDUNG HISAP (HOOD))
-            </label>
-            <input
-              id="label-header-title"
-              type="text"
-              className="text-input"
-              value={config.headerTitle}
-              onChange={(e) =>
-                setConfig((prev) => ({ ...prev, headerTitle: e.target.value }))
-              }
-              placeholder="TUDUNG HISAP (HOOD)"
-            />
-          </div>
-
           {/* Barcode Value */}
           <div className="field-block">
             <label className="field-label" htmlFor="label-barcode-value">
@@ -403,8 +387,9 @@ export function LabelGenerator() {
             <p className="field-hint">
               Format per baris:{' '}
               <code>
-                MODEL, SERIAL NO., DAYA / POWER, DAYA LAMPU / LAMP POWER, TEGANGAN / VOLTAGE, FREKUENSI / FREQUENCY
-              </code>
+                JUDUL BANNER, MODEL, SERIAL NO., DAYA / POWER, DAYA LAMPU / LAMP POWER, TEGANGAN / VOLTAGE, FREKUENSI / FREQUENCY
+              </code>{' '}
+              (atau 6 kolom mulai dari MODEL)
             </p>
           </div>
         </div>
@@ -414,7 +399,7 @@ export function LabelGenerator() {
           value={commaInput}
           onChange={(e) => setCommaInput(e.target.value)}
           placeholder={
-            'ES0151QCWH, H063C1 0165 008 B6, 150W, 220V~50Hz, 220V, 50Hz\nES0152QCWH, H063C1 0165 009 B7, 180W, 2x1.5W, 220V, 50Hz'
+            'TUDUNG HISAP (HOOD), ES0151QCWH, H063C1 0165 008 B6, 150W, 220V~50Hz, 220V, 50Hz\nTUDUNG HISAP (HOOD), ES0152QCWH, H063C1 0165 009 B7, 180W, 2x1.5W, 220V, 50Hz'
           }
         />
 
@@ -483,6 +468,18 @@ export function LabelGenerator() {
                 </div>
 
                 <div className="label-fields-grid">
+                  <div className="field-block">
+                    <label className="field-label-sm">JUDUL BANNER</label>
+                    <input
+                      type="text"
+                      className="text-input"
+                      value={item.headerTitle}
+                      onChange={(e) =>
+                        handleUpdateLabel(item.id, 'headerTitle', e.target.value)
+                      }
+                      placeholder="TUDUNG HISAP (HOOD)"
+                    />
+                  </div>
                   <div className="field-block">
                     <label className="field-label-sm">MODEL</label>
                     <input

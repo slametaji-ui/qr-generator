@@ -2,6 +2,7 @@ import JsBarcode from 'jsbarcode';
 
 export interface LabelItem {
   id: string;
+  headerTitle: string;
   model: string;
   serialNo: string;
   power: string;
@@ -12,7 +13,6 @@ export interface LabelItem {
 
 export interface LabelGlobalConfig {
   logoDataUrl: string | null;
-  headerTitle: string;
   barcodeValue: string;
   footerText: string;
 }
@@ -20,9 +20,10 @@ export interface LabelGlobalConfig {
 export const B5_WIDTH = 2000;
 export const B5_HEIGHT = 1408;
 
+export const DEFAULT_HEADER_TITLE = 'TUDUNG HISAP (HOOD)';
+
 export const DEFAULT_GLOBAL_CONFIG: LabelGlobalConfig = {
   logoDataUrl: null,
-  headerTitle: 'TUDUNG HISAP (HOOD)',
   barcodeValue: '8991456789019',
   footerText:
     'DIBUAT DI INDONESIA\nPRODUSEN : PT. MODENA FORMA INDONESIA\nJl. Raya Jakarta-Bogor KM. 47, Cibinong, Bogor, Jawa Barat',
@@ -30,6 +31,7 @@ export const DEFAULT_GLOBAL_CONFIG: LabelGlobalConfig = {
 
 export const createEmptyLabelItem = (idSuffix?: string): LabelItem => ({
   id: `label-${Date.now()}-${idSuffix ?? Math.random().toString(36).slice(2, 7)}`,
+  headerTitle: DEFAULT_HEADER_TITLE,
   model: '',
   serialNo: '',
   power: '',
@@ -40,7 +42,9 @@ export const createEmptyLabelItem = (idSuffix?: string): LabelItem => ({
 
 /**
  * Parses comma-separated lines into label items.
- * Expected order per line:
+ * Supports 7 columns:
+ * JUDUL BANNER, MODEL, SERIAL NO., DAYA / POWER, DAYA LAMPU / LAMP POWER, TEGANGAN / VOLTAGE, FREKUENSI / FREQUENCY
+ * Or 6 columns (uses default headerTitle):
  * MODEL, SERIAL NO., DAYA / POWER, DAYA LAMPU / LAMP POWER, TEGANGAN / VOLTAGE, FREKUENSI / FREQUENCY
  */
 export const parseCommaSeparatedLabels = (input: string): LabelItem[] => {
@@ -50,14 +54,17 @@ export const parseCommaSeparatedLabels = (input: string): LabelItem[] => {
     .filter((line) => line.length > 0)
     .map((line, index) => {
       const parts = line.split(',').map((part) => part.trim());
+      const hasHeaderColumn = parts.length >= 7;
+      const offset = hasHeaderColumn ? 1 : 0;
       return {
         id: `label-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
-        model: parts[0] ?? '',
-        serialNo: parts[1] ?? '',
-        power: parts[2] ?? '',
-        lampPower: parts[3] ?? '',
-        voltage: parts[4] ?? '',
-        frequency: parts[5] ?? '',
+        headerTitle: hasHeaderColumn ? (parts[0] || DEFAULT_HEADER_TITLE) : DEFAULT_HEADER_TITLE,
+        model: parts[0 + offset] ?? '',
+        serialNo: parts[1 + offset] ?? '',
+        power: parts[2 + offset] ?? '',
+        lampPower: parts[3 + offset] ?? '',
+        voltage: parts[4 + offset] ?? '',
+        frequency: parts[5 + offset] ?? '',
       };
     });
 };
@@ -190,7 +197,7 @@ export const generateLabelCanvas = async (
   drawRoundedRect(ctx, bannerX, bannerY, bannerW, bannerH, 12);
   ctx.fill();
 
-  const bannerText = (config.headerTitle || '').trim().toUpperCase();
+  const bannerText = (item.headerTitle || '').trim().toUpperCase();
   if (bannerText) {
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 38px Inter, Arial, sans-serif';
